@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>建築ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな作業道具。週1時間で回すための、迷わない画面
+   IDEA: 測量野帳。グレーグリーンの表紙と方眼の紙面、赤鉛筆の書き込み
+   PICTURE: 開いた野帳そのもの＝入力フォームと承認カード
+   COLOUR and TYPE: 表紙グリーン/方眼の白/赤鉛筆のアクセント。Zen Kaku Gothic New
+   LAYOUT: 一段組み。表紙帯→タブ→紙面。スマホ前提で幅720pxまで */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1ec,#121915);--paper:light-dark(#fbfcf9,#1a231e);--ink:light-dark(#1d2620,#e4ebe5);
+--sub:light-dark(#5d6b62,#9fb0a5);--line:light-dark(#dfe6df,#26322b);--grid:light-dark(#e7ede6,#202a24);
+--cover:light-dark(#46604f,#2c4136);--coverink:#eef3ee;--red:light-dark(#c8341b,#ff7a5c);--ok:light-dark(#2f6b47,#7fcf9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.cover{background:var(--cover);color:var(--coverink);padding:22px max(5vw,16px) 0}
+.cover-in,.wrap{max-width:720px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:900;letter-spacing:.02em}
+.lede{margin:6px 0 16px;font-size:14px;opacity:.85}
+.tabs{display:flex;gap:4px}
+.tab{appearance:none;border:0;background:transparent;color:var(--coverink);font:inherit;font-weight:700;padding:12px 16px;min-height:44px;border-radius:10px 10px 0 0;opacity:.75;cursor:pointer}
+.tab[aria-selected=true]{background:var(--paper);color:var(--ink);opacity:1}
+.tab b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;text-align:center}
+.tab b:empty{display:none}
+.sheet{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;min-height:70vh;padding:24px max(5vw,16px) 64px}
+.note{font-size:14px;color:var(--sub);margin:0 0 16px}
+.warn{border-left:3px solid var(--red);padding:8px 12px;background:var(--paper);font-size:14px;margin:0 0 16px}
+.week{display:flex;align-items:center;gap:12px;margin:0 0 20px;font-size:14px;color:var(--sub)}
+.meter{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .4s}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend,label{font-size:14px;font-weight:700;display:block;margin-bottom:6px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px}
+.kinds input{position:absolute;opacity:0;pointer-events:none}
+.kinds span{display:inline-block;padding:9px 16px;min-height:44px;border:1.5px solid var(--line);border-radius:99px;background:var(--paper);cursor:pointer;font-weight:700}
+.kinds input:checked+span{border-color:var(--cover);background:var(--cover);color:var(--coverink)}
+.kinds input:focus-visible+span{outline:2px solid var(--red);outline-offset:2px}
+.f{margin-bottom:16px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.why label{color:var(--red)}.why textarea{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.hint{font-size:13px;color:var(--sub);margin-top:4px}
+.btn{appearance:none;font:inherit;font-weight:700;min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--cover);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--cover);color:var(--coverink)}
+.btn.red{border-color:var(--red);color:var(--red)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg{font-size:14px;color:var(--ok);min-height:1.6em;margin-top:8px}
+.msg.err{color:var(--red)}
+h2{font-size:20px;margin:32px 0 12px;line-height:1.2}
+.memo,.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.memo-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.tag.new{border-color:var(--red);color:var(--red)}
+.memo p{margin:6px 0 0;font-size:14px}.memo .w{color:var(--red)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.filters button{appearance:none;font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.card-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.num{font-weight:900;font-size:20px;color:var(--red)}
+.ttl{font-weight:700;font-size:17px}
+.reader{font-size:14px;color:var(--sub);margin:0 0 8px}
+.sec{margin-top:12px}
+.sec-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--sub)}
+.sec pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;margin:6px 0 0;padding:10px 12px;background:var(--bg);border-radius:8px}
+.over{color:var(--red);font-weight:700}
+.empty{color:var(--sub);text-align:center;padding:32px 0}
+.acts{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="cover"><div class="cover-in">
+  <h1>建築ノート</h1>
+  <p class="lede">気づいたことを書き留めると、日曜の夜に下書きになって戻ってきます。</p>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-write" aria-controls="v-write">書く<b id="c-new"></b></button>
+    <button class="tab" role="tab" id="t-review" aria-controls="v-review">承認<b id="c-draft"></b></button>
+  </nav>
+</div></header>
+
+<main class="sheet"><div class="wrap">
+  <p class="warn" id="offline" hidden>保存先につながっていません。Claudeアプリかclaude.aiで、サインインした状態で開いてください。</p>
+  <p class="note" id="loading">読み込み中…</p>
+
+  <section id="v-write" role="tabpanel" aria-labelledby="t-write">
+    <div class="week"><span id="week-txt">今週 0 / 8件</span><div class="meter"><i id="week-bar" style="width:0"></i></div></div>
+    <form id="form" novalidate>
+      <fieldset><legend>種類</legend><div class="kinds" id="kinds"></div></fieldset>
+      <div class="f"><label for="name">名前</label><input type="text" id="name" autocomplete="off"></div>
+      <div class="f"><label for="sub" id="sub-l">著者</label><input type="text" id="sub" autocomplete="off"><div class="hint" id="sub-h"></div></div>
+      <div class="f"><label for="what">何を（いつ・どこで・何をしていたか）</label><textarea id="what"></textarea></div>
+      <div class="f"><label for="insight">気づいたこと</label><textarea id="insight"></textarea></div>
+      <div class="f why"><label for="why">なぜだと思うか</label><textarea id="why"></textarea><div class="hint">ここがあなたの一次情報。一行でいいので、理由まで書く。</div></div>
+      <div class="row"><button class="btn main" id="save" type="submit">保存する</button><button class="btn" id="clear" type="button">クリア</button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+    <h2>最近のメモ</h2>
+    <div id="memos"></div>
+  </section>
+
+  <section id="v-review" role="tabpanel" aria-labelledby="t-review" hidden>
+    <p class="note">承認したものだけが投稿に回ります。読んで違和感があれば「見送り」に。</p>
+    <div class="filters" id="filters"></div>
+    <div id="queue"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const KINDS=[["book","本","著者","分かれば。例：谷崎潤一郎"],["magazine","雑誌","号・特集","例：2026年1月号 住宅特集"],["item","モノ","メーカー・検索語","楽天で探すときの言葉"],["room","部屋","場所","例：自室の机まわり"],["town","街","エリア","駅名や地区まで。個人の住宅の場所は書かない"]];
+const KL=Object.fromEntries(KINDS.map(k=>[k[0],k[1]]));
+const ST=[["draft","承認待ち"],["approved","承認済み"],["rejected","見送り"],["posted","投稿済み"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db=null,memos=[],queue=[],filter="draft",armed=null;
+
+$("kinds").innerHTML=KINDS.map((k,i)=>`<label><input type="radio" name="kind" value="${k[0]}"${i?"":" checked"}><span>${k[1]}</span></label>`).join("");
+const kind=()=>document.querySelector("input[name=kind]:checked").value;
+function syncKind(){const k=KINDS.find(x=>x[0]===kind());$("sub-l").textContent=k[2];$("sub-h").textContent=k[3];}
+$("kinds").addEventListener("change",()=>{syncKind();keep();});
+syncKind();
+
+const FIELDS=["name","sub","what","insight","why"];
+function keep(){try{localStorage.setItem("memo-draft",JSON.stringify({kind:kind(),...Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))}))}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem("memo-draft")||"null");if(d){FIELDS.forEach(f=>$(f).value=d[f]||"");const r=document.querySelector(`input[name=kind][value=${d.kind}]`);if(r){r.checked=true;syncKind();}}}catch(e){}
+FIELDS.forEach(f=>$(f).addEventListener("input",keep));
+function clearForm(){FIELDS.forEach(f=>$(f).value="");keep();}
+$("clear").addEventListener("click",clearForm);
+
+function say(t,err){const m=$("msg");m.textContent=t;m.className="msg"+(err?" err":"");}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=Object.fromEntries(FIELDS.map(f=>[f,$(f).value.trim()]));
+  if(!v.name)return say("名前を入れてください",true);
+  if(!v.why)return say("「なぜだと思うか」を一行だけでも書いてください。ここが差別化の源泉です",true);
+  if(!db)return say("保存先につながっていません",true);
+  $("save").disabled=true;
+  try{await db.collection("memos").doc().set({...v,kind:kind(),status:"new",createdAt:Date.now()});clearForm();say("保存しました。日曜の夜に下書きになります");}
+  catch(err){say(err&&err.code==="quota_exceeded"?"保存できる件数の上限です。取り込み済みのメモを削除してください":"保存できませんでした。もう一度試してください",true);}
+  finally{$("save").disabled=false;}
+});
+
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
+function renderMemos(){
+  const n=memos.filter(m=>m.createdAt>=weekStart()).length;
+  $("week-txt").textContent=`今週 ${n} / 8件`;$("week-bar").style.width=Math.min(100,n/8*100)+"%";
+  const nw=memos.filter(m=>m.status==="new").length;$("c-new").textContent=nw||"";
+  $("memos").innerHTML=memos.length?memos.slice(0,30).map(m=>`<div class="memo">
+    <div class="memo-h"><span class="tag">${esc(KL[m.kind]||m.kind)}</span><b>${esc(m.name)}</b>${m.sub?`<span class="tag">${esc(m.sub)}</span>`:""}
+    <span class="tag ${m.status==="new"?"new":""}">${m.status==="new"?"未取り込み":"取り込み済み"}</span></div>
+    ${m.insight?`<p>${esc(m.insight)}</p>`:""}${m.why?`<p class="w">なぜ：${esc(m.why)}</p>`:""}
+    ${m.status==="new"?`<div class="acts"><button class="btn sm red" data-del="${esc(m.id)}">${armed===m.id?"もう一度押すと削除":"削除"}</button></div>`:""}
+  </div>`).join(""):`<p class="empty">まだメモがありません。最初の1件を書いてみましょう。</p>`;
+}
+$("memos").addEventListener("click",async e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  if(armed!==id){armed=id;renderMemos();return;}
+  armed=null;try{await db.doc("memos/"+id).delete();}catch(err){say("削除できませんでした",true);}
+});
+
+function renderFilters(){
+  $("filters").innerHTML=ST.map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filter}">${l}（${queue.filter(q=>q.status===k).length}）</button>`).join("");
+}
+$("filters").addEventListener("click",e=>{const f=e.target.dataset.f;if(f){filter=f;renderQueue();}});
+const xlen=t=>{const u=t.match(/https?:\/\/\S+/g)||[];return u.reduce((n,x)=>n-x.length+12,t.length);};
+function sec(label,text,key){
+  return text?`<div class="sec"><div class="sec-h"><span>${label}</span><button class="btn sm" data-copy="${key}">コピー</button></div><pre data-k="${key}">${esc(text)}</pre></div>`:"";
+}
+function renderQueue(){
+  renderFilters();
+  $("c-draft").textContent=queue.filter(q=>q.status==="draft").length||"";
+  const list=queue.filter(q=>q.status===filter);
+  if(!list.length){$("queue").innerHTML=`<p class="empty">${filter==="draft"?"承認待ちはありません。次の下書きは日曜の夜に届きます。":"ここには何もありません。"}</p>`;return;}
+  $("queue").innerHTML=list.map(q=>{
+    const c=q.content||{},xs=Array.isArray(c.x_thread)?c.x_thread:[];
+    const xsec=xs.map((t,i)=>{const n=xlen(t);return sec(`X（${i+1}/${xs.length}）${n>140?`<span class="over"> 約${n}字・140字超</span>`:""}`,t,`${q.id}-x${i}`);}).join("");
+    const acts=q.status==="draft"?`<button class="btn main" data-st="approved" data-id="${esc(q.id)}">承認</button><button class="btn red" data-st="rejected" data-id="${esc(q.id)}">見送り</button>`
+      :q.status==="approved"?`<button class="btn main" data-st="posted" data-id="${esc(q.id)}">投稿済みにする</button><button class="btn" data-st="draft" data-id="${esc(q.id)}">承認待ちに戻す</button>`
+      :`<button class="btn" data-st="draft" data-id="${esc(q.id)}">承認待ちに戻す</button>`;
+    return `<article class="card"><div class="card-h"><span class="num">${esc(q.n??"")}</span><span class="ttl">${esc(q.title)}</span><span class="tag">${esc(KL[q.kind]||q.kind||"")}</span></div>
+      ${q.target_reader?`<p class="reader">想定読者：${esc(q.target_reader)}</p>`:""}
+      ${sec("Threads",c.threads_post,q.id+"-th")}${xsec}${sec("楽天ROOM",c.room_comment,q.id+"-room")}${sec("ブログ",c.blog_section,q.id+"-blog")}
+      <div class="row acts">${acts}</div></article>`;
+  }).join("");
+}
+$("queue").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.copy){const pre=document.querySelector(`pre[data-k="${CSS.escape(b.dataset.copy)}"]`);
+    try{await navigator.clipboard.writeText(pre.textContent);b.textContent="コピーしました";}catch(err){b.textContent="長押しで選択してコピー";}
+    setTimeout(()=>b.textContent="コピー",1500);return;}
+  if(b.dataset.st&&db){b.disabled=true;try{await db.doc("queue/"+b.dataset.id).update({status:b.dataset.st,updatedAt:Date.now()});}catch(err){b.disabled=false;b.textContent="失敗。もう一度";}}
+});
+
+function route(){
+  const r=location.hash==="#review"?"review":"write";
+  $("v-write").hidden=r!=="write";$("v-review").hidden=r!=="review";
+  $("t-write").setAttribute("aria-selected",r==="write");$("t-review").setAttribute("aria-selected",r==="review");
+}
+$("t-write").addEventListener("click",()=>{location.hash="write";});
+$("t-review").addEventListener("click",()=>{location.hash="review";});
+window.addEventListener("hashchange",route);route();
+renderMemos();renderQueue();
+
+const timer=setTimeout(()=>{$("loading").textContent="保存先からの応答を待っています。表示が古い可能性があります。";},10000);
+const loaded=()=>{clearTimeout(timer);$("loading").hidden=true;};
+const fail=()=>{clearTimeout(timer);$("loading").hidden=true;$("offline").hidden=false;};
+(window.claude?window.claude.use("db"):Promise.resolve(null)).then(d=>{
+  if(!d){fail();return;}
+  db=d;
+  const docs=s=>s.docs.filter(x=>x.exists).map(x=>({id:x.id,...x.data()}));
+  db.collection("memos").orderBy("createdAt","desc").limit(200).onSnapshot(s=>{memos=docs(s);if(!s.metadata.fromCache)loaded();renderMemos();},fail);
+  db.collection("queue").orderBy("created_at","desc").limit(300).onSnapshot(s=>{queue=docs(s);if(!s.metadata.fromCache)loaded();renderQueue();},fail);
+}).catch(fail);
+}
+</script>
+</body>
+</html>

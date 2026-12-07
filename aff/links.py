@@ -25,6 +25,10 @@ class BookInfo:
     kind: str = "book"         # book / tool / material / gadget など
 
 
+BOOK_KINDS = {"book", "magazine"}
+NO_LINK_KINDS = {"room", "town"}   # 部屋・街の観察：商品リンクを付けない（信用を作る投稿）
+
+
 def _rakuten_search_url(keyword: str) -> str:
     return "https://search.rakuten.co.jp/search/mall/" + urllib.parse.quote(keyword) + "/"
 
@@ -41,7 +45,10 @@ def lookup(book: dict, cfg: dict) -> BookInfo:
     info = BookInfo(title=book["title"], author=book.get("author", ""), isbn=book.get("isbn", ""),
                     kind=book.get("kind", "book"))
     info.amazon_url = _amazon_url(book, cfg.get("amazon", {}).get("associate_tag", ""))
-    if info.kind != "book":
+    if info.kind in NO_LINK_KINDS:
+        info.amazon_url, info.source = "", "none"
+        return info
+    if info.kind not in BOOK_KINDS:
         return _lookup_ichiba(info, book, rcfg)
 
     if not rcfg.get("application_id"):

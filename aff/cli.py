@@ -5,6 +5,10 @@
   python -m aff.cli ingest <file>      Claudeが書いた下書きJSONを取り込む（PR表記・リンクはここで付与）
   python -m aff.cli discover           ネタ探し（楽天APIで売れ筋・新刊の候補を出す）
   python -m aff.cli adopt <cid>...     候補をリストに追加（感想は空のまま）
+  python -m aff.cli memos-import <f>   ページのメモ(JSON)を data/memos.yaml に取り込む
+  python -m aff.cli status-sync <f>    ページの承認状態(JSON)をキューに反映
+  python -m aff.cli queue-dump [--new] ページに送るキュー(JSON)を出力（--new: ページに未送信のものだけ）
+  python -m aff.cli mark-sent <id>...  ページに送信済みとして記録
   python -m aff.cli list               キューの一覧
   python -m aff.cli approve <id>...    承認（投稿してよい状態にする）
   python -m aff.cli posted <id>...     投稿済みにする
@@ -27,7 +31,7 @@ from .links import lookup
 from .render import render
 
 ROOT = Path(__file__).resolve().parent.parent
-QUEUE = ROOT / "output" / "queue"
+QUEUE = ROOT / "queue"   # git管理する（毎週の自動実行が前回の状態を引き継ぐため）
 
 
 def load_cfg() -> dict:
@@ -39,7 +43,7 @@ def load_cfg() -> dict:
 
 
 def book_id(book: dict) -> str:
-    key = book.get("isbn") or f"{book['title']}|{book.get('author', '')}"
+    key = book.get("memo_id") or book.get("isbn") or f"{book['title']}|{book.get('author', '')}"
     return hashlib.sha1(key.encode()).hexdigest()[:8]
 
 
@@ -136,6 +140,79 @@ def cmd_adopt(args) -> None:
     disc.adopt(args.cids, ROOT / "output" / "discover" / "latest.json", ROOT / "data")
 
 
+MEMO_KIND = {"book": "book", "magazine": "magazine", "item": "item", "room": "room", "town": "town"}
+
+
+def cmd_memos_import(args) -> None:
+    path = ROOT / "data" / "memos.yaml"
+    doc = (yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None) or {}
+    items = doc.get("items", [])
+    have = {i.get("memo_id") for i in items}
+    added = []
+    for m in json.loads(Path(args.file).read_text(encoding="utf-8")):
+        if m["id"] in have or not (m.get("why") or "").strip():
+            continue
+        kind = MEMO_KIND.get(m.get("kind"), "item")
+        lines = [f"{k}: {m[f].strip()}" for k, f in (("何を", "what"), ("気づき", "insight"), ("なぜ", "why")) if (m.get(f) or "").strip()]
+        item = {"memo_id": m["id"], "kind": kind, "title": m["name"].strip(), "author": "", "audience": "general",
+                "tags": [], "comment": "\n".join(lines)}
+        sub = (m.get("sub") or "").strip()
+        if kind in ("book", "magazine"):
+            item["author"] = sub
+        elif kind == "item" and sub:
+            item["keyword"] = sub
+        elif sub:
+            item["place"] = sub
+        items.append(item)
+        added.append(m["id"])
+    doc["items"] = items
+    path.write_text("# ページ（建築ノート）から自動で取り込んだメモ。手で直してもよい\n"
+                    + yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    print(json.dumps({"imported": added}, ensure_ascii=False))
+
+
+def _queue_items() -> list[dict]:
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    return sorted((json.loads(p.read_text(encoding="utf-8")) for p in QUEUE.glob("*.json")), key=lambda d: d["created_at"])
+
+
+def cmd_queue_dump(args) -> None:
+    out = []
+    for n, d in enumerate(_queue_items(), 1):
+        if args.new and d.get("sent_to_page"):
+            continue
+        out.append({"id": d["id"], "n": n, "title": d["book"]["title"], "author": d["book"].get("author", ""),
+                    "kind": d["book"].get("kind", "book"), "status": d["status"], "created_at": d["created_at"],
+                    "target_reader": d["content"].get("target_reader", ""),
+                    "content": {k: d["content"].get(k, "") for k in ("threads_post", "x_thread", "room_comment", "blog_section")}})
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+
+
+def cmd_mark_sent(args) -> None:
+    for i in args.ids:
+        p = QUEUE / f"{i}.json"
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            d["sent_to_page"] = True
+            p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"送信済み {len(args.ids)}件")
+
+
+def cmd_status_sync(args) -> None:
+    changed = 0
+    for r in json.loads(Path(args.file).read_text(encoding="utf-8")):
+        p = QUEUE / f"{r['id']}.json"
+        if not p.exists():
+            continue
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("status") and r["status"] != d["status"]:
+            d["status"] = r["status"]
+            d[f"{r['status']}_at"] = datetime.now().isoformat(timespec="seconds")
+            p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            changed += 1
+    print(f"承認状態を更新 {changed}件")
+
+
 def _set_status(ids: list[str], status: str) -> None:
     for i in ids:
         p = QUEUE / f"{i}.json"
@@ -175,6 +252,16 @@ def main() -> None:
     g.add_argument("file")
     g.add_argument("--books", nargs="*")
     g.set_defaults(func=cmd_ingest)
+    for name, fn in (("memos-import", cmd_memos_import), ("status-sync", cmd_status_sync)):
+        x = sub.add_parser(name)
+        x.add_argument("file")
+        x.set_defaults(func=fn)
+    qd = sub.add_parser("queue-dump")
+    qd.add_argument("--new", action="store_true")
+    qd.set_defaults(func=cmd_queue_dump)
+    ms = sub.add_parser("mark-sent")
+    ms.add_argument("ids", nargs="+")
+    ms.set_defaults(func=cmd_mark_sent)
     sub.add_parser("discover").set_defaults(func=cmd_discover)
     a = sub.add_parser("adopt")
     a.add_argument("cids", nargs="+")

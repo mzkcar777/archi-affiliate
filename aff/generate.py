@@ -25,16 +25,19 @@ SCHEMA = {
 }
 
 
-KIND_LABEL = {"book": "本", "tool": "道具", "material": "材料", "gadget": "ガジェット", "interior": "インテリア（家具・照明・雑貨）"}
+KIND_LABEL = {"book": "本", "tool": "道具", "material": "材料", "gadget": "ガジェット", "interior": "インテリア（家具・照明・雑貨）",
+              "magazine": "雑誌", "item": "モノ", "room": "部屋の観察（商品なし）", "town": "街の観察（商品なし）"}
 AUDIENCE_LABEL = {"student": "建築学生", "general": "一般（家づくり・リノベ・インテリアに関心がある人）"}
 
 
 def _user_prompt(info: BookInfo, book: dict, cfg: dict) -> str:
-    is_book = info.kind == "book"
+    is_book = info.kind in ("book", "magazine")
     return (
         f"## 書き手プロフィール\n{cfg.get('author', {}).get('persona', '建築学生')}\n\n"
         f"## 紹介するもの（種類: {KIND_LABEL.get(info.kind, info.kind)}）\n"
-        f"名前: {info.title}\n{'著者' if is_book else 'メーカー'}: {info.author or '不明'}\n"
+        f"名前: {info.title}\n"
+        + (f"場所: {book.get('place') or '不明'}\n" if info.kind in ("room", "town")
+           else f"{'著者' if is_book else 'メーカー'}: {info.author or '不明'}\n")
         + (f"出版社: {info.publisher or '不明'}\n" if is_book else "")
         + f"想定読者層: {AUDIENCE_LABEL.get(book.get('audience', 'student'), book.get('audience'))}\n"
         f"タグ: {', '.join(book.get('tags', []))}\n"
@@ -99,6 +102,8 @@ def compose(gen: dict, info: BookInfo, cfg: dict) -> dict:
     """PR表記とリンクを付けて投稿可能な形にする。"""
     d = cfg.get("disclosure", {})
     link = info.rakuten_url
+    if not link:   # 商品リンクなし（部屋・街の観察）：広告ではないのでPR表記もリンクも付けない
+        return {**gen, "room_comment": "", "x_thread": [p.strip() for p in gen["x_thread"] if p.strip()]}
     links_md = f"- [楽天で見る]({info.rakuten_url})"
     if info.amazon_url:
         links_md += f"\n- [Amazonで見る]({info.amazon_url})"
@@ -133,9 +138,9 @@ def session_request(info: BookInfo, book: dict, cfg: dict, item_id: str) -> dict
 
 
 def validate_session_output(d: dict) -> dict:
-    missing = [k for k in SCHEMA["required"] if not d.get(k)]
+    missing = [k for k in SCHEMA["required"] if k != "room_comment" and not d.get(k)]
     if missing:
         raise ValueError(f"{d.get('id')}: 項目が足りません {missing}")
     if not isinstance(d["x_thread"], list) or not 1 <= len(d["x_thread"]) <= 4:
         raise ValueError(f"{d.get('id')}: x_thread は1〜4投稿の配列にしてください")
-    return {k: d[k] for k in SCHEMA["required"]}
+    return {k: d.get(k, "") for k in SCHEMA["required"]}

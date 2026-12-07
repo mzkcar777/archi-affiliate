@@ -32,6 +32,16 @@ python -m aff.cli approve 8cd7471c # 承認
 python -m aff.cli posted 8cd7471c  # 投稿済みにする
 ```
 
+## 週1時間の運用（自動化）
+
+```
+平日     : ページ「建築ノート」の「書く」タブにメモ（1件5分。「なぜ」が必須）
+日曜の夜 : 定期タスクでClaudeが起動 → メモ取り込み → 下書き → ページの「承認」タブへ
+月曜     : ページで「承認」か「見送り」を押す（15分）
+```
+
+ページ: automation.yaml の artifact.url ／ 手順: docs/WEEKLY.md
+
 ## ネタ探し
 
 ```bash

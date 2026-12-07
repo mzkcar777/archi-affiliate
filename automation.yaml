@@ -1,0 +1,7 @@
+# 週次自動実行の設定（秘密情報なし。git管理する）
+artifact:
+  slug: bdeff59b-065a-435c-bea9-0255263716ee   # 建築ノート（メモ入力・承認ページ）
+  url: https://claude.ai/artifact/QTMB3kyWZBvVw3UNZcwb8q
+  memos_collection: memos
+  queue_collection: queue
+schedule: 毎週日曜 20:49（日本時間）
