@@ -1,0 +1,33 @@
+# config.yaml にコピーして使う（config.yaml は git に入れない）
+#   cp config.example.yaml config.yaml
+
+# 楽天ウェブサービス
+#   2026年に接続先ドメインと認証方式が変わったという報告あり（openapi.rakuten.co.jp / accessKey 必須 / Referer チェック）。
+#   endpoint と認証まわりは、楽天ウェブサービスの公式ドキュメントとアプリ設定画面で必ず確認して書き換えること。
+#   application_id が空なら API は呼ばず、検索リンクだけで動く（オフラインモード）。
+rakuten:
+  application_id: ""
+  access_key: ""          # 新仕様で必要な場合のみ
+  affiliate_id: ""        # 楽天アフィリエイトID
+  endpoint: "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404"  # 要確認
+  referer: ""             # アプリ登録時に許可したサイトURL（新仕様で必須とされる）
+
+# Amazon（もしもアフィリエイト経由 or アソシエイト直）
+amazon:
+  associate_tag: ""       # 例: xxxx-22。空なら Amazon リンクは出さない
+
+# Claude API（空なら環境変数 ANTHROPIC_API_KEY / `ant auth login` を使う）
+claude:
+  enabled: true           # false にするとテンプレート生成（APIを使わない）
+  model: "claude-opus-5-5"
+  effort: "medium"
+
+# 発信者プロフィール（文章の一人称・トーンに使う）
+author:
+  persona: "建築学生。設計課題と模型づくりの合間に建築書を読んでいる。"
+
+# PR表記（ステマ規制対応。コード側で必ず付与する）
+disclosure:
+  room: "#PR"
+  sns_prefix: "【PR】"
+  blog: "※本記事はアフィリエイト広告（楽天アフィリエイト・Amazonアソシエイト等）を利用しています。"

@@ -1,0 +1,98 @@
+"""紹介文の生成。Claude API（構造化出力）か、APIなしのテンプレート。
+
+PR表記はここではなく compose() で必ず付ける。モデルの出力に頼らない。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .links import BookInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "target_reader": {"type": "string"},
+        "room_comment": {"type": "string"},
+        "threads_post": {"type": "string"},
+        "blog_section": {"type": "string"},
+    },
+    "required": ["target_reader", "room_comment", "threads_post", "blog_section"],
+    "additionalProperties": False,
+}
+
+
+def _user_prompt(info: BookInfo, book: dict, cfg: dict) -> str:
+    return (
+        f"## 書き手プロフィール\n{cfg.get('author', {}).get('persona', '建築学生')}\n\n"
+        f"## 本\n書名: {info.title}\n著者: {info.author}\n出版社: {info.publisher or '不明'}\n"
+        f"タグ: {', '.join(book.get('tags', []))}\n"
+        f"販売ページの説明（参考。書き手の感想ではない）: {info.caption or 'なし'}\n\n"
+        f"## 書き手自身の感想メモ（これが唯一の体験情報）\n{book['comment']}\n"
+    )
+
+
+def generate_claude(info: BookInfo, book: dict, cfg: dict) -> dict:
+    import anthropic
+
+    ccfg = cfg.get("claude", {})
+    client = anthropic.Anthropic()
+    response = client.messages.create(
+        model=ccfg.get("model", "claude-opus-5-5"),
+        max_tokens=16000,
+        system=(ROOT / "prompts" / "style.md").read_text(encoding="utf-8"),
+        messages=[{"role": "user", "content": _user_prompt(info, book, cfg)}],
+        output_config={
+            "effort": ccfg.get("effort", "medium"),
+            "format": {"type": "json_schema", "schema": SCHEMA},
+        },
+    )
+    if response.stop_reason == "refusal":
+        raise RuntimeError(f"生成が拒否されました: {info.title}")
+    if response.stop_reason == "max_tokens":
+        raise RuntimeError(f"出力が途中で切れました: {info.title}")
+    text = next(b.text for b in response.content if b.type == "text")
+    return json.loads(text)
+
+
+def generate_template(info: BookInfo, book: dict, cfg: dict) -> dict:
+    """APIなしの最低限テンプレート。感想メモをそのまま使う。"""
+    c = book["comment"].strip()
+    tags = " ".join(f"#{t}" for t in ["建築学生", *book.get("tags", [])[:3]])
+    return {
+        "target_reader": "（テンプレート生成のため未設定）",
+        "room_comment": f"{info.title}（{info.author}）\n{c}\n{tags}",
+        "threads_post": f"{info.title}／{info.author}\n\n{c}\n\n#建築学生",
+        "blog_section": f"### {info.title}（{info.author}）\n\n{c}\n",
+    }
+
+
+def compose(gen: dict, info: BookInfo, cfg: dict) -> dict:
+    """PR表記とリンクを付けて投稿可能な形にする。"""
+    d = cfg.get("disclosure", {})
+    link = info.rakuten_url
+    links_md = f"- [楽天で見る]({info.rakuten_url})"
+    if info.amazon_url:
+        links_md += f"\n- [Amazonで見る]({info.amazon_url})"
+    return {
+        **gen,
+        "room_comment": f"{d.get('room', '#PR')}\n{gen['room_comment']}",
+        "threads_post": f"{d.get('sns_prefix', '【PR】')}{gen['threads_post']}\n{link}",
+        "blog_section": f"{gen['blog_section'].rstrip()}\n\n{links_md}\n",
+    }
+
+
+def generate(info: BookInfo, book: dict, cfg: dict) -> tuple[dict, str]:
+    engine = "template"
+    if cfg.get("claude", {}).get("enabled", True):
+        try:
+            gen = generate_claude(info, book, cfg)
+            engine = "claude"
+        except Exception as e:  # 認証なし等はテンプレートに落とす
+            print(f"  [Claude] {info.title}: {type(e).__name__}: {str(e).splitlines()[0][:80]} → テンプレートで生成")
+            gen = generate_template(info, book, cfg)
+    else:
+        gen = generate_template(info, book, cfg)
+    return compose(gen, info, cfg), engine

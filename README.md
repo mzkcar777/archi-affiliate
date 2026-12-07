@@ -1,0 +1,48 @@
+# archi-affiliate
+
+建築書に特化したアフィリエイト発信の仕組み。
+**感想（一次情報）は人間が書き、AIは整形・展開・リンク付与を担当し、承認は人間が行う。**
+
+```
+data/books.yaml に本と一言感想を書く
+   ↓  python -m aff.cli build
+楽天APIで書誌・画像・アフィリエイトリンクを取得（未設定なら検索リンク）
+   ↓
+Claudeが ROOM用 / Threads・X用 / ブログ用 の文章を生成
+   ↓  PR表記はコードで必ず付与
+output/preview.html（スマホで確認・コピー）
+   ↓  python -m aff.cli approve <id>
+投稿（ROOMは手で貼る。ブログ・Threadsは今後自動化）
+```
+
+## セットアップ
+
+```bash
+pip install -r requirements.txt
+cp config.example.yaml config.yaml     # IDを書き込む（任意。空でもオフラインで動く）
+ant auth login                          # または ANTHROPIC_API_KEY を設定
+```
+
+## 使い方
+
+```bash
+python -m aff.cli build            # 感想がある本だけ下書きを作る
+python -m aff.cli list             # 一覧
+python -m aff.cli approve 8cd7471c # 承認
+python -m aff.cli posted 8cd7471c  # 投稿済みにする
+```
+
+## ルール（仕組みで強制していること）
+
+| ルール | 実装 |
+|---|---|
+| 感想が空の本は生成しない | `cli.py` で comment が空ならスキップ |
+| 感想にない体験を作らない／誇大表現をしない | `prompts/style.md` |
+| PR表記を必ず付ける | `generate.compose()` でモデル出力の外側から付与 |
+| 勝手に投稿しない | status: draft → approved → posted |
+
+## 未確認・TODO
+
+- 楽天ウェブサービスは2026年に接続先・認証方式が変わったという報告がある。`config.yaml` の endpoint / access_key / referer は公式ドキュメントで確認すること。
+- オフラインモードのリンクは楽天市場の検索URLで、**アフィリエイトリンクではない**（報酬は発生しない）。本番では楽天APIの affiliateUrl か、楽天アフィリエイト管理画面で作ったリンクを使う。
+- 次の段階: WordPress REST API への自動投稿、Threads API への自動投稿、テーマ別まとめ記事（例: 住宅課題で読む本5選）の生成。

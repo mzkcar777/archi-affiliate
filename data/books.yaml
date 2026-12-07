@@ -1,0 +1,73 @@
+# 紹介する本のリスト
+#
+# comment（あなた自身の感想）が空の本は生成をスキップする。
+# AIに感想を「作らせない」ためのルール。一次情報がこの仕組みの価値の源泉。
+#
+# 書き方のコツ（一言でいい。具体的なほど強い）:
+#   - いつ・何の課題で読んだか
+#   - どのページ／どの概念が効いたか
+#   - 誰に勧めたいか（学年・状況）
+#
+# isbn は分かれば入れる（検索精度が上がる）。不明なら title + author で検索する。
+# tags は記事のテーマ分けに使う（例: 住宅課題, 都市, 入門, 理論, 院試）。
+
+books:
+  - title: 建築をめざして
+    author: ル・コルビュジエ
+    isbn: ""
+    tags: [理論, 近代建築, 入門]
+    comment: ""
+
+  - title: 錯乱のニューヨーク
+    author: レム・コールハース
+    isbn: ""
+    tags: [都市, 理論]
+    comment: ""
+
+  - title: パタン・ランゲージ
+    author: クリストファー・アレグザンダー
+    isbn: ""
+    tags: [住宅課題, 設計手法]
+    comment: ""
+
+  - title: 見えがくれする都市
+    author: 槇文彦
+    isbn: ""
+    tags: [都市, 日本]
+    comment: ""
+
+  - title: 陰翳礼讃
+    author: 谷崎潤一郎
+    isbn: ""
+    tags: [日本, 空間論, 入門]
+    comment: ""
+
+  - title: 建築家なしの建築
+    author: バーナード・ルドフスキー
+    isbn: ""
+    tags: [ヴァナキュラー, 入門]
+    comment: ""
+
+  - title: 住宅巡礼
+    author: 中村好文
+    isbn: ""
+    tags: [住宅課題, 入門]
+    comment: ""
+
+  - title: 空間の経験
+    author: イーフー・トゥアン
+    isbn: ""
+    tags: [空間論, 理論]
+    comment: ""
+
+  - title: 建築の多様性と対立性
+    author: ロバート・ヴェンチューリ
+    isbn: ""
+    tags: [理論, ポストモダン]
+    comment: ""
+
+  - title: 小さな家
+    author: ル・コルビュジエ
+    isbn: ""
+    tags: [住宅課題, 入門]
+    comment: ""
