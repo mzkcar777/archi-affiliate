@@ -32,3 +32,21 @@ disclosure:
   room: "#PR"
   sns_prefix: "【PR】"
   blog: "※本記事はアフィリエイト広告（楽天アフィリエイト・Amazonアソシエイト等）を利用しています。"
+
+# ネタ探し（python -m aff.cli discover）
+#   楽天APIで「売れている順」「新しい順」の候補を集める。application_id が必要。
+#   sort の値・ジャンルIDは楽天ウェブサービスの公式ドキュメントで要確認。
+#   books は楽天ブックス書籍検索（title は部分一致検索）、ichiba は楽天市場商品検索（keyword）。
+discover:
+  hits: 10
+  new_within_days: 90       # これ以内の発売を 🆕 にする
+  assumed_rate: 0.03        # 報酬目安の計算用（実際の料率はジャンルで違う）
+  queries:
+    - {name: "住宅の本（売れている順）",       api: books,  params: {title: "住宅", sort: "sales"}}
+    - {name: "住宅の本（新しい順）",           api: books,  params: {title: "住宅", sort: "-releaseDate"}}
+    - {name: "間取りの本（売れている順）",     api: books,  params: {title: "間取り", sort: "sales"}}
+    - {name: "リノベーションの本（新しい順）", api: books,  params: {title: "リノベーション", sort: "-releaseDate"}}
+    - {name: "インテリアの本（売れている順）", api: books,  params: {title: "インテリア", sort: "sales"}}
+    - {name: "建築の本（新しい順）",           api: books,  params: {title: "建築", sort: "-releaseDate"}}
+    - {name: "照明（レビュー数順）",           api: ichiba, kind: interior, params: {keyword: "ペンダントライト", sort: "-reviewCount"}}
+    - {name: "収納・棚（レビュー数順）",       api: ichiba, kind: interior, params: {keyword: "オープンシェルフ", sort: "-reviewCount"}}

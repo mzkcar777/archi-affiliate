@@ -25,7 +25,8 @@ SCHEMA = {
 }
 
 
-KIND_LABEL = {"book": "本", "tool": "道具", "material": "材料", "gadget": "ガジェット"}
+KIND_LABEL = {"book": "本", "tool": "道具", "material": "材料", "gadget": "ガジェット", "interior": "インテリア（家具・照明・雑貨）"}
+AUDIENCE_LABEL = {"student": "建築学生", "general": "一般（家づくり・リノベ・インテリアに関心がある人）"}
 
 
 def _user_prompt(info: BookInfo, book: dict, cfg: dict) -> str:
@@ -35,7 +36,8 @@ def _user_prompt(info: BookInfo, book: dict, cfg: dict) -> str:
         f"## 紹介するもの（種類: {KIND_LABEL.get(info.kind, info.kind)}）\n"
         f"名前: {info.title}\n{'著者' if is_book else 'メーカー'}: {info.author or '不明'}\n"
         + (f"出版社: {info.publisher or '不明'}\n" if is_book else "")
-        + f"タグ: {', '.join(book.get('tags', []))}\n"
+        + f"想定読者層: {AUDIENCE_LABEL.get(book.get('audience', 'student'), book.get('audience'))}\n"
+        f"タグ: {', '.join(book.get('tags', []))}\n"
         f"販売ページの説明（参考。書き手の感想ではない）: {info.caption or 'なし'}\n\n"
         f"## 書き手自身の感想メモ（これが唯一の体験情報）\n{book['comment']}\n"
     )

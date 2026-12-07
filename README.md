@@ -1,6 +1,6 @@
 # archi-affiliate
 
-建築系（建築書・製図道具・模型材料・ガジェット）に特化したアフィリエイト発信の仕組み。
+建築・住宅・リノベーション・インテリアに特化した（建築学生の視点で読み解く）アフィリエイト発信の仕組み。
 **感想（一次情報）は人間が書き、AIは整形・展開・リンク付与を担当し、承認は人間が行う。**
 
 ```
@@ -32,6 +32,16 @@ python -m aff.cli approve 8cd7471c # 承認
 python -m aff.cli posted 8cd7471c  # 投稿済みにする
 ```
 
+## ネタ探し
+
+```bash
+python -m aff.cli discover        # 楽天APIで住宅・間取り・リノベ・インテリア・建築の売れ筋／新刊を集める
+                                  # → output/discover/<日付>.md（価格・報酬目安・レビュー・発売日）
+python -m aff.cli adopt 1a2b3c    # 気になった候補をリストに追加（感想は空のまま）
+```
+
+検索条件は `config.yaml` の `discover.queries` で変える。楽天のアプリIDが必要。
+
 ## 文章を誰が書くか（2通り）
 
 | 方法 | 使う場面 | 手順 |
@@ -56,6 +66,7 @@ python -m aff.cli ingest examples/sample_drafts.json --books examples/sample_ite
 | 感想が空の本は生成しない | `cli.py` で comment が空ならスキップ |
 | 感想にない体験を作らない／誇大表現をしない | `prompts/style.md` |
 | PR表記を必ず付ける | `generate.compose()` でモデル出力の外側から付与 |
+| プロとして振る舞わない／施工・費用・法規・構造の断定をしない | `prompts/style.md` |
 | 勝手に投稿しない | status: draft → approved → posted |
 
 ## 未確認・TODO

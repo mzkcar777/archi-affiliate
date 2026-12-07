@@ -3,6 +3,8 @@
   python -m aff.cli build --force      作り直す
   python -m aff.cli export             会話中のClaudeに書かせる依頼を output/session_requests.json に出す
   python -m aff.cli ingest <file>      Claudeが書いた下書きJSONを取り込む（PR表記・リンクはここで付与）
+  python -m aff.cli discover           ネタ探し（楽天APIで売れ筋・新刊の候補を出す）
+  python -m aff.cli adopt <cid>...     候補をリストに追加（感想は空のまま）
   python -m aff.cli list               キューの一覧
   python -m aff.cli approve <id>...    承認（投稿してよい状態にする）
   python -m aff.cli posted <id>...     投稿済みにする
@@ -20,6 +22,7 @@ from pathlib import Path
 import yaml
 
 from .generate import compose, generate, session_request, validate_session_output
+from . import discover as disc
 from .links import lookup
 from .render import render
 
@@ -117,6 +120,22 @@ def cmd_ingest(args) -> None:
     cmd_preview(args)
 
 
+def cmd_discover(args) -> None:
+    cfg = load_cfg()
+    titles = {b["title"] for b in load_items(None)}
+    try:
+        cands = disc.run(cfg, titles)
+    except RuntimeError as e:
+        print(e)
+        return
+    path = disc.write_report(cands, ROOT / "output" / "discover")
+    print(f"候補 {len(cands)}件 → {path}")
+
+
+def cmd_adopt(args) -> None:
+    disc.adopt(args.cids, ROOT / "output" / "discover" / "latest.json", ROOT / "data")
+
+
 def _set_status(ids: list[str], status: str) -> None:
     for i in ids:
         p = QUEUE / f"{i}.json"
@@ -156,6 +175,10 @@ def main() -> None:
     g.add_argument("file")
     g.add_argument("--books", nargs="*")
     g.set_defaults(func=cmd_ingest)
+    sub.add_parser("discover").set_defaults(func=cmd_discover)
+    a = sub.add_parser("adopt")
+    a.add_argument("cids", nargs="+")
+    a.set_defaults(func=cmd_adopt)
     sub.add_parser("list").set_defaults(func=cmd_list)
     sub.add_parser("preview").set_defaults(func=cmd_preview)
     for name in ("approve", "posted"):
