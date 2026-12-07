@@ -178,7 +178,7 @@ def _queue_items() -> list[dict]:
 
 def cmd_queue_dump(args) -> None:
     out = []
-    for n, d in enumerate(_queue_items(), 1):
+    for n, d in enumerate(_queue_items(), args.start):
         if args.new and d.get("sent_to_page"):
             continue
         out.append({"id": d["id"], "n": n, "title": d["book"]["title"], "author": d["book"].get("author", ""),
@@ -258,6 +258,7 @@ def main() -> None:
         x.set_defaults(func=fn)
     qd = sub.add_parser("queue-dump")
     qd.add_argument("--new", action="store_true")
+    qd.add_argument("--start", type=int, default=1, help="通し番号の開始（ページに既にある件数+1）")
     qd.set_defaults(func=cmd_queue_dump)
     ms = sub.add_parser("mark-sent")
     ms.add_argument("ids", nargs="+")
