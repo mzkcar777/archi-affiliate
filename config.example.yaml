@@ -9,7 +9,8 @@ rakuten:
   application_id: ""
   access_key: ""          # 新仕様で必要な場合のみ
   affiliate_id: ""        # 楽天アフィリエイトID
-  endpoint: "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404"  # 要確認
+  endpoint: "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404"  # 本の検索。要確認
+  ichiba_endpoint: ""     # 道具・材料の検索（楽天市場商品検索API）。公式ドキュメントで確認して記入
   referer: ""             # アプリ登録時に許可したサイトURL（新仕様で必須とされる）
 
 # Amazon（もしもアフィリエイト経由 or アソシエイト直）

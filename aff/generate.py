@@ -24,11 +24,17 @@ SCHEMA = {
 }
 
 
+KIND_LABEL = {"book": "本", "tool": "道具", "material": "材料", "gadget": "ガジェット"}
+
+
 def _user_prompt(info: BookInfo, book: dict, cfg: dict) -> str:
+    is_book = info.kind == "book"
     return (
         f"## 書き手プロフィール\n{cfg.get('author', {}).get('persona', '建築学生')}\n\n"
-        f"## 本\n書名: {info.title}\n著者: {info.author}\n出版社: {info.publisher or '不明'}\n"
-        f"タグ: {', '.join(book.get('tags', []))}\n"
+        f"## 紹介するもの（種類: {KIND_LABEL.get(info.kind, info.kind)}）\n"
+        f"名前: {info.title}\n{'著者' if is_book else 'メーカー'}: {info.author or '不明'}\n"
+        + (f"出版社: {info.publisher or '不明'}\n" if is_book else "")
+        + f"タグ: {', '.join(book.get('tags', []))}\n"
         f"販売ページの説明（参考。書き手の感想ではない）: {info.caption or 'なし'}\n\n"
         f"## 書き手自身の感想メモ（これが唯一の体験情報）\n{book['comment']}\n"
     )
@@ -96,3 +102,17 @@ def generate(info: BookInfo, book: dict, cfg: dict) -> tuple[dict, str]:
     else:
         gen = generate_template(info, book, cfg)
     return compose(gen, info, cfg), engine
+
+
+# --- セッション生成（APIキーなし。会話中のClaudeが直接書く） ---------------------
+
+def session_request(info: BookInfo, book: dict, cfg: dict, item_id: str) -> dict:
+    """会話中のClaudeに渡す依頼データ。"""
+    return {"id": item_id, "prompt": _user_prompt(info, book, cfg)}
+
+
+def validate_session_output(d: dict) -> dict:
+    missing = [k for k in SCHEMA["required"] if not str(d.get(k, "")).strip()]
+    if missing:
+        raise ValueError(f"{d.get('id')}: 項目が足りません {missing}")
+    return {k: d[k] for k in SCHEMA["required"]}

@@ -33,7 +33,8 @@ def render(queue_dir: Path, out: Path) -> None:
             blocks += (f'<h3>{label} <button onclick="cp(\'{bid}\')">コピー</button></h3>'
                        f'<pre id="{bid}">{e(it["content"][key])}</pre>')
         cards.append(
-            f'<div class="card">{img}<b>{e(it["book"]["title"])}</b> / {e(it["book"]["author"])}<br>'
+            f'<div class="card">{img}<b>{e(it["book"]["title"])}</b>'
+            f'{(" / " + e(it["book"]["author"])) if it["book"].get("author") else ""}<br>'
             f'<span class="st {it["status"]}">{it["status"]}</span> '
             f'<span class="meta">id: {it["id"]} ・ 生成: {it["engine"]} ・ リンク: {it["book"]["source"]}</span>'
             f'<p class="meta">想定読者: {e(it["content"]["target_reader"])}</p>{blocks}</div>'

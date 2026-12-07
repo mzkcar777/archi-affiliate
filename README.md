@@ -1,10 +1,10 @@
 # archi-affiliate
 
-建築書に特化したアフィリエイト発信の仕組み。
+建築系（建築書・製図道具・模型材料・ガジェット）に特化したアフィリエイト発信の仕組み。
 **感想（一次情報）は人間が書き、AIは整形・展開・リンク付与を担当し、承認は人間が行う。**
 
 ```
-data/books.yaml に本と一言感想を書く
+data/books.yaml（本）・data/goods.yaml（道具・材料）に一言感想を書く
    ↓  python -m aff.cli build
 楽天APIで書誌・画像・アフィリエイトリンクを取得（未設定なら検索リンク）
    ↓
@@ -31,6 +31,15 @@ python -m aff.cli list             # 一覧
 python -m aff.cli approve 8cd7471c # 承認
 python -m aff.cli posted 8cd7471c  # 投稿済みにする
 ```
+
+## 文章を誰が書くか（2通り）
+
+| 方法 | 使う場面 | 手順 |
+|---|---|---|
+| **会話中のClaude** | APIキー不要。今はこちら | `export` → Claudeが下書きJSONを書く → `ingest <file>` |
+| **Claude API** | 無人で定期実行する段階 | `ant auth login` か `ANTHROPIC_API_KEY` を設定して `build` |
+
+どちらの場合も、PR表記とリンクは `ingest` / `build` の段階でコードが付ける。
 
 ## ルール（仕組みで強制していること）
 

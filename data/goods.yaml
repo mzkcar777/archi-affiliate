@@ -1,0 +1,51 @@
+# 建築系の道具・材料・ガジェット
+#
+# kind: tool（道具）/ material（材料）/ gadget（ガジェット）
+# author: メーカー名（分かれば）
+# keyword: 楽天で検索するときの語（省略時は title + author）
+# comment: あなた自身の使用感。空なら生成しない（本と同じルール）
+#
+# 「実際に使っているもの」だけ載せる。使ったことのない商品は紹介しない。
+
+items:
+  - title: スチレンボード
+    kind: material
+    author: ""
+    keyword: スチレンボード 模型 1mm
+    tags: [模型, 材料]
+    comment: ""
+
+  - title: カッターナイフ（細工用）
+    kind: tool
+    author: ""
+    keyword: 細工用カッター 模型
+    tags: [模型, 道具]
+    comment: ""
+
+  - title: カッターマット
+    kind: tool
+    author: ""
+    keyword: カッターマット A2
+    tags: [模型, 道具]
+    comment: ""
+
+  - title: 三角スケール
+    kind: tool
+    author: ""
+    keyword: 三角スケール 建築用
+    tags: [製図, 道具]
+    comment: ""
+
+  - title: スプレーのり
+    kind: material
+    author: ""
+    keyword: スプレーのり 模型
+    tags: [模型, 材料]
+    comment: ""
+
+  - title: ドラフティングテープ
+    kind: material
+    author: ""
+    keyword: ドラフティングテープ
+    tags: [製図, 材料]
+    comment: ""
