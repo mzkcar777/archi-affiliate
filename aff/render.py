@@ -28,10 +28,15 @@ def render(queue_dir: Path, out: Path) -> None:
         e = html.escape
         img = f'<img src="{e(it["book"]["image_url"])}">' if it["book"].get("image_url") else ""
         blocks = ""
-        for key, label in [("room_comment", "楽天ROOM"), ("threads_post", "Threads / X"), ("blog_section", "ブログ")]:
+        sections = [("room_comment", "楽天ROOM", it["content"]["room_comment"]),
+                    ("threads_post", "Threads", it["content"]["threads_post"])]
+        xs = it["content"].get("x_thread") or []
+        sections += [(f"x{j}", f"X（{j + 1}/{len(xs)}）", t) for j, t in enumerate(xs)]
+        sections.append(("blog_section", "ブログ", it["content"]["blog_section"]))
+        for key, label, text in sections:
             bid = f"b{i}{key}"
             blocks += (f'<h3>{label} <button onclick="cp(\'{bid}\')">コピー</button></h3>'
-                       f'<pre id="{bid}">{e(it["content"][key])}</pre>')
+                       f'<pre id="{bid}">{e(text)}</pre>')
         cards.append(
             f'<div class="card">{img}<b>{e(it["book"]["title"])}</b>'
             f'{(" / " + e(it["book"]["author"])) if it["book"].get("author") else ""}<br>'

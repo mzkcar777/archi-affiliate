@@ -90,7 +90,7 @@ def cmd_export(args) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         "instructions": (ROOT / "prompts" / "style.md").read_text(encoding="utf-8"),
-        "output_format": "[{id, target_reader, room_comment, threads_post, blog_section}, ...] のJSON配列",
+        "output_format": "[{id, target_reader, room_comment, threads_post, x_thread: [投稿, ...], blog_section}, ...] のJSON配列",
         "requests": reqs,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"依頼 {len(reqs)}件 / 感想が空でスキップ {skipped}件 → {out}")

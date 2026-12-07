@@ -17,9 +17,10 @@ SCHEMA = {
         "target_reader": {"type": "string"},
         "room_comment": {"type": "string"},
         "threads_post": {"type": "string"},
+        "x_thread": {"type": "array", "items": {"type": "string"}},
         "blog_section": {"type": "string"},
     },
-    "required": ["target_reader", "room_comment", "threads_post", "blog_section"],
+    "required": ["target_reader", "room_comment", "threads_post", "x_thread", "blog_section"],
     "additionalProperties": False,
 }
 
@@ -70,9 +71,26 @@ def generate_template(info: BookInfo, book: dict, cfg: dict) -> dict:
     return {
         "target_reader": "（テンプレート生成のため未設定）",
         "room_comment": f"{info.title}（{info.author}）\n{c}\n{tags}",
-        "threads_post": f"{info.title}／{info.author}\n\n{c}\n\n#建築学生",
+        "threads_post": f"{info.title}／{info.author}\n\n{c}",
+        "x_thread": [f"{info.title}／{info.author}", c[:120]],
         "blog_section": f"### {info.title}（{info.author}）\n\n{c}\n",
     }
+
+
+X_LIMIT = 140   # 無料アカウントの日本語上限（全角140字相当）。URLは約12字ぶんとして数える
+
+
+def _compose_x(posts: list[str], prefix: str, link: str) -> list[str]:
+    posts = [p.strip() for p in posts if p.strip()]
+    if not posts:
+        return []
+    posts[0] = prefix + posts[0]
+    posts[-1] = f"{posts[-1]}\n{link}"
+    for i, p in enumerate(posts, 1):
+        n = len(p.replace(link, "")) + (12 if link in p else 0)
+        if n > X_LIMIT:
+            print(f"  [X] {i}投稿目が約{n}字で上限{X_LIMIT}字を超えています。承認前に削ってください")
+    return posts
 
 
 def compose(gen: dict, info: BookInfo, cfg: dict) -> dict:
@@ -86,6 +104,7 @@ def compose(gen: dict, info: BookInfo, cfg: dict) -> dict:
         **gen,
         "room_comment": f"{d.get('room', '#PR')}\n{gen['room_comment']}",
         "threads_post": f"{d.get('sns_prefix', '【PR】')}{gen['threads_post']}\n{link}",
+        "x_thread": _compose_x(gen["x_thread"], d.get("sns_prefix", "【PR】"), link),
         "blog_section": f"{gen['blog_section'].rstrip()}\n\n{links_md}\n",
     }
 
@@ -112,7 +131,9 @@ def session_request(info: BookInfo, book: dict, cfg: dict, item_id: str) -> dict
 
 
 def validate_session_output(d: dict) -> dict:
-    missing = [k for k in SCHEMA["required"] if not str(d.get(k, "")).strip()]
+    missing = [k for k in SCHEMA["required"] if not d.get(k)]
     if missing:
         raise ValueError(f"{d.get('id')}: 項目が足りません {missing}")
+    if not isinstance(d["x_thread"], list) or not 1 <= len(d["x_thread"]) <= 4:
+        raise ValueError(f"{d.get('id')}: x_thread は1〜4投稿の配列にしてください")
     return {k: d[k] for k in SCHEMA["required"]}

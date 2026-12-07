@@ -8,7 +8,7 @@ data/books.yaml（本）・data/goods.yaml（道具・材料）に一言感想�
    ↓  python -m aff.cli build
 楽天APIで書誌・画像・アフィリエイトリンクを取得（未設定なら検索リンク）
    ↓
-Claudeが ROOM用 / Threads・X用 / ブログ用 の文章を生成
+Claudeが ROOM用 / Threads用 / X連投用 / ブログ用 の文章を生成
    ↓  PR表記はコードで必ず付与
 output/preview.html（スマホで確認・コピー）
    ↓  python -m aff.cli approve <id>
@@ -40,6 +40,14 @@ python -m aff.cli posted 8cd7471c  # 投稿済みにする
 | **Claude API** | 無人で定期実行する段階 | `ant auth login` か `ANTHROPIC_API_KEY` を設定して `build` |
 
 どちらの場合も、PR表記とリンクは `ingest` / `build` の段階でコードが付ける。
+
+## 文体の見本
+
+`examples/` にダミー感想と、それをもとに書いた下書きがある（SNSは短い論考として書く方針）。
+
+```bash
+python -m aff.cli ingest examples/sample_drafts.json --books examples/sample_items.yaml
+```
 
 ## ルール（仕組みで強制していること）
 
